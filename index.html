@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HERMES FC — LINAF MANAGER</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', Roboto, sans-serif; }
+        body { min-height: 100vh; background: #1a0000; display: flex; align-items: center; justify-content: center; padding: 10px; }
+        .screen { display: none; width: 100%; max-width: 1300px; height: 100vh; overflow-y: auto; background: #f5f5f5; border-radius: 36px 36px 0 0; box-shadow: 0 30px 60px rgba(0,0,0,0.8); }
+        .screen.active { display: block; }
+        .red-header { background: #c8102e; padding: 15px 30px; border-radius: 36px 36px 0 0; display: flex; align-items: center; justify-content: space-between; color: white; border-bottom: 4px solid #FFD700; }
+        .logo-text { font-size: 42px; font-weight: 900; letter-spacing: 4px; text-shadow: 3px 3px 0 #000; }
+        .coins-display { background: #FFD700; color: #c8102e; padding: 8px 20px; border-radius: 40px; font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; border: 2px solid white; }
+        #splashScreen { background: linear-gradient(145deg, #c8102e, #8b0000); display: flex; align-items: center; justify-content: center; flex-direction: column; border-radius: 36px; }
+        .splash-logo { font-size: 100px; font-weight: 900; color: #FFD700; text-shadow: 6px 6px 0 #000, 10px 10px 0 rgba(0,0,0,0.5); letter-spacing: 8px; margin-bottom: 20px; animation: pulse 2s infinite; }
+        .splash-sub { font-size: 24px; color: white; text-shadow: 2px 2px 0 #000; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .content { padding: 25px; background: #f0f0f0; border-radius: 0 0 36px 36px; }
+        .card { background: white; border-radius: 25px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 1px solid #ddd; }
+        .card-title { font-size: 18px; font-weight: 700; color: #c8102e; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #FFD700; padding-bottom: 10px; }
+        .btn { background: #c8102e; border: none; color: white; padding: 12px 24px; border-radius: 40px; font-weight: 600; cursor: pointer; transition: 0.2s; border: 2px solid #FFD700; }
+        .btn:hover { transform: scale(1.05); background: #a00d26; }
+        .btn-outline { background: transparent; border: 2px solid #c8102e; color: #c8102e; }
+        .btn-outline:hover { background: #c8102e; color: white; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+        .league-table { width: 100%; border-collapse: collapse; }
+        .league-table th { background: #c8102e; color: white; padding: 12px 5px; }
+        .league-table td { padding: 10px 5px; border-bottom: 1px solid #ddd; }
+        .form-badge { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 5px; font-weight: 700; margin-right: 3px; }
+        .form-win { background: #4caf50; color: white; }
+        .form-draw { background: #ff9800; color: white; }
+        .form-loss { background: #f44336; color: white; }
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+        .team-card { background: white; border: 2px solid #c8102e; border-radius: 20px; padding: 15px; text-align: center; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .team-card:hover, .team-card.selected { background: #c8102e; color: white; border-color: #FFD700; }
+        .team-card .team-rating { font-size: 14px; color: #333; background: #f0f0f0; display: inline-block; padding: 2px 8px; border-radius: 20px; margin-top: 5px; }
+        .team-card.selected .team-rating { color: white; background: #FFD700; }
+        .commentary { background: #f9f9f9; border-radius: 20px; padding: 15px; height: 200px; overflow-y: auto; border: 1px solid #c8102e; }
+        .comment { padding: 5px 0; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 8px; }
+        .event-animation { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 200; font-weight: bold; text-align: center; text-shadow: 2px 2px 0 black; animation: fadeInOut 2s ease; pointer-events: none; }
+        @keyframes fadeInOut { 0% { opacity: 0; transform: translate(-50%,-50%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.5); } }
+        .match-header { display: flex; align-items: center; justify-content: space-between; background: white; border-radius: 50px; padding: 20px; margin-bottom: 20px; }
+        .score-box { font-size: 48px; font-weight: 800; color: #c8102e; }
+        .time-box { background: #c8102e; color: white; padding: 10px 30px; border-radius: 40px; font-size: 24px; display: inline-block; margin-bottom: 20px; }
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .shop-item { border: 2px solid #c8102e; border-radius: 20px; padding: 20px; text-align: center; background: white; }
+        .shop-item h3 { color: #c8102e; margin-bottom: 10px; }
+        .shop-item .price { font-size: 24px; font-weight: 700; color: #FFD700; margin: 10px 0; }
+        .shop-item button { width: 100%; }
+        .message-box { background: #e8f4fd; border-left: 8px solid #c8102e; border-radius: 15px; padding: 15px; margin-bottom: 15px; display: flex; align-items: center; gap: 15px; }
+        .message-icon { font-size: 30px; }
+        .message-content { flex: 1; }
+        .message-sender { font-weight: 700; color: #c8102e; }
+        .message-text { color: #333; }
+        .press-question { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+        .press-option { background: #f0f0f0; border: 2px solid #c8102e; border-radius: 15px; padding: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .press-option:hover { background: #c8102e; color: white; }
+        .calendar-bar { background: linear-gradient(90deg, #c8102e, #a00d26); color: white; padding: 12px 25px; border-radius: 60px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; border: 1px solid #FFD700; }
+        .date-display { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 15px; }
+        .date-display i { color: #FFD700; }
+        .date-buttons { display: flex; gap: 10px; }
+        .date-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 40px; cursor: pointer; font-weight: 600; border: 1px solid #FFD700; }
+        .date-btn:hover { background: #FFD700; color: #c8102e; }
+        .tactic-pitch { background: #1a7a1a; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 15px; position: relative; margin-top: 20px; }
+        .tactic-row { display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; }
+        .tactic-player-slot { width: 100px; text-align: center; margin: 5px; }
+        .tactic-player-circle { width: 60px; height: 60px; background: #c8102e; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 5px; border: 3px solid #FFD700; color: white; font-weight: bold; font-size: 12px; }
+        .tactic-player-name { font-size: 11px; font-weight: 600; color: #333; background: rgba(255,255,255,0.8); padding: 2px 5px; border-radius: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cup-tree { display: flex; flex-direction: column; gap: 10px; }
+        .cup-round { background: #f9f9f9; border-radius: 15px; padding: 10px; border: 1px solid #c8102e; }
+        .cup-round h4 { color: #c8102e; margin-bottom: 5px; }
+        .header-buttons { display: flex; gap: 10px; }
+    </style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div id="splashScreen" class="screen active">
+    <div class="splash-logo">HERMES FC</div>
+    <div class="splash-sub">LINAF MANAGER 2026</div>
+    <div style="width: 300px; height: 6px; background: #333; border-radius: 3px; margin-top: 40px;">
+        <div id="splashProgress" style="width: 0%; height: 100%; background: #FFD700; border-radius: 3px;"></div>
+    </div>
+</div>
+
+<!-- CRÉATION DU COACH -->
+<div id="coachCreationScreen" class="screen">
+    <div class="red-header"><div class="logo-text">HERMES FC</div></div>
+    <div class="content">
+        <div class="card" style="max-width:500px; margin:0 auto;">
+            <div class="card-title"><i class="fas fa-user-tie"></i> CRÉEZ VOTRE MANAGER</div>
+            <div style="margin-bottom:15px;"><label>Nom du manager</label><input type="text" id="coachNameInput" value="Scott Baillie" style="width:100%; padding:12px; border-radius:30px; border:2px solid #c8102e;"></div>
+            <div style="margin-bottom:15px;"><label>Âge</label><input type="number" id="coachAgeInput" value="45" min="18" max="80" style="width:100%; padding:12px; border-radius:30px; border:2px solid #c8102e;"></div>
+            <div style="margin-bottom:15px;"><label>Nationalité</label>
+                <select id="coachNationalityInput" style="width:100%; padding:12px; border-radius:30px; border:2px solid #c8102e;">
+                    <option value="🇫🇷 France">🇫🇷 France</option>
+                    <option value="🇬🇦 Gabon" selected>🇬🇦 Gabon</option>
+                    <option value="🇨🇲 Cameroun">🇨🇲 Cameroun</option>
+                    <option value="🇨🇮 Côte d'Ivoire">🇨🇮 Côte d'Ivoire</option>
+                    <option value="🇸🇳 Sénégal">🇸🇳 Sénégal</option>
+                    <option value="🇲🇦 Maroc">🇲🇦 Maroc</option>
+                    <option value="🇩🇿 Algérie">🇩🇿 Algérie</option>
+                    <option value="🇹🇳 Tunisie">🇹🇳 Tunisie</option>
+                    <option value="🇪🇬 Égypte">🇪🇬 Égypte</option>
+                    <option value="🇿🇦 Afrique du Sud">🇿🇦 Afrique du Sud</option>
+                    <option value="🇵🇹 Portugal">🇵🇹 Portugal</option>
+                    <option value="🇪🇸 Espagne">🇪🇸 Espagne</option>
+                </select>
+            </div>
+            <button class="btn" style="width:100%;" onclick="createCoach()"><i class="fas fa-arrow-right"></i> SUIVANT</button>
+        </div>
+    </div>
+</div>
+
+<!-- SÉLECTION DU CLUB -->
+<div id="teamSelectScreen" class="screen">
+    <div class="red-header"><div class="logo-text">HERMES FC</div></div>
+    <div class="content">
+        <div class="card">
+            <div class="card-title"><i class="fas fa-trophy"></i> CHOISISSEZ VOTRE CLUB — NATIONAL FOOT 1</div>
+            <div class="team-grid" id="teamList"></div>
+        </div>
+        <div style="display:flex; gap:15px; justify-content:center; margin-top:20px;">
+            <button class="btn-outline btn" onclick="showScreen('coachCreationScreen')">RETOUR</button>
+            <button class="btn" onclick="startNewCareer()">COMMENCER</button>
+        </div>
+    </div>
+</div>
+
+<!-- TABLEAU DE BORD MANAGER -->
+<div id="managerScreen" class="screen">
+    <div class="red-header">
+        <div class="logo-text">HERMES FC</div>
+        <div class="coins-display" id="coinsDisplay"><i class="fas fa-coins"></i> 0</div>
+    </div>
+    <div class="content">
+        <div class="calendar-bar">
+            <div class="date-display"><i class="fas fa-calendar-alt"></i> <span id="currentDate">1 Janvier 2026</span></div>
+            <div class="date-buttons"><button class="date-btn" onclick="advanceDay()"><i class="fas fa-forward"></i> Jour suivant</button></div>
+        </div>
+        <div style="display:flex; gap:20px; justify-content:space-around; background:white; border-radius:30px; padding:20px; margin-bottom:25px;">
+            <div><span class="stat-label">BUDGET</span><br><span class="stat-value" id="clubBudget">10.0M</span></div>
+            <div><span class="stat-label">POINTS</span><br><span class="stat-value" id="clubPoints">0</span></div>
+            <div><span class="stat-label">CLASSEMENT</span><br><span class="stat-value" id="clubRank">-</span></div>
+        </div>
+        <div class="card"><div class="card-title"><i class="fas fa-envelope"></i> MESSAGES</div><div id="messageArea"></div></div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-calendar-alt"></i> CENTRE D'AVANT-MATCH</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <div style="text-align:center;"><h3 id="preHomeName">-</h3><div id="preHomeForm" style="margin:10px 0;"></div></div>
+                <div style="font-size:32px; font-weight:bold; color:#c8102e;">VS</div>
+                <div style="text-align:center;"><h3 id="preAwayName">-</h3><div id="preAwayForm" style="margin:10px 0;"></div></div>
+            </div>
+            <div style="display:flex; gap:20px; justify-content:center; border-top:1px solid #ccc; padding-top:20px;">
+                <div><i class="fas fa-home"></i> <span id="preStadium"></span></div>
+                <div><i class="fas fa-clock"></i> <span id="preTime">15:00</span></div>
+                <div><i class="fas fa-calendar"></i> <span id="preDate"></span></div>
+            </div>
+            <button class="btn" style="margin-top:15px; width:100%;" onclick="simulateMatch()" id="playMatchBtn" disabled>LANCER LE MATCH</button>
+            <button class="btn-outline btn" style="margin-top:10px; width:100%;" onclick="showPressConference('before')"><i class="fas fa-microphone"></i> CONFÉRENCE DE PRESSE</button>
+        </div>
+        <div style="display:flex; gap:15px; flex-wrap:wrap; margin:25px 0;">
+            <button class="btn-outline btn" style="flex:1;" onclick="showScreen('trainingScreen')"><i class="fas fa-dumbbell"></i> ENTRAÎNEMENT</button>
+            <button class="btn-outline btn" style="flex:1;" onclick="showScreen('tacticsScreen')"><i class="fas fa-clipboard-list"></i> TACTIQUE</button>
+            <button class="btn-outline btn" style="flex:1;" onclick="showScreen('squadScreen')"><i class="fas fa-users"></i> EFFECTIF</button>
+            <button class="btn-outline btn" style="flex:1;" onclick="showScreen('shopScreen')"><i class="fas fa-store"></i> BOUTIQUE</button>
+            <button class="btn-outline btn" style="flex:1;" onclick="showScreen('inboxScreen')"><i class="fas fa-inbox"></i> MESSAGES</button>
+            <button class="btn-outline btn" style="flex:1;" onclick="showScreen('cupScreen')"><i class="fas fa-trophy"></i> COUPE</button>
+        </div>
+        <div class="card"><div class="card-title"><i class="fas fa-list-ol"></i> NATIONAL FOOT 1</div><table class="league-table"><thead><tr><th>#</th><th>Équipe</th><th>J</th><th>Diff</th><th>PTS</th></tr></thead><tbody id="leagueTableBody"></tbody></table></div>
+    </div>
+</div>
+
+<!-- ENTRAÎNEMENT -->
+<div id="trainingScreen" class="screen">
+    <div class="red-header">
+        <div class="logo-text">HERMES FC</div>
+        <div class="header-buttons">
+            <button class="btn-outline btn" onclick="showScreen('managerScreen')">RETOUR</button>
+        </div>
+    </div>
+    <div class="content">
+        <div class="card">
+            <div class="card-title"><i class="fas fa-dumbbell"></i> PROGRAMME D'ENTRAÎNEMENT</div>
+            <p>Planifiez les séances. Attention : risque de blessure.</p>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:15px; margin:20px 0;">
+                <div class="shop-item"><h3>⚡ Attaque</h3><p>Améliore les attaquants.</p><button class="btn-outline btn" onclick="startTraining('attack')">Programmer</button></div>
+                <div class="shop-item"><h3>🛡️ Défense</h3><p>Améliore les défenseurs.</p><button class="btn-outline btn" onclick="startTraining('defense')">Programmer</button></div>
+                <div class="shop-item"><h3>🏃 Endurance</h3><p>Réduit la fatigue.</p><button class="btn-outline btn" onclick="startTraining('fitness')">Programmer</button></div>
+            </div>
+            <div id="trainingResult"></div>
+            <h3>Joueurs blessés</h3><div id="injuredList"></div>
+            <h3>Joueurs suspendus</h3><div id="suspendedList"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TACTIQUE -->
+<div id="tacticsScreen" class="screen">
+    <div class="red-header">
+        <div class="logo-text">HERMES FC</div>
+        <div class="header-buttons">
+            <button class="btn-outline btn" onclick="showScreen('managerScreen')">RETOUR</button>
+        </div>
+    </div>
+    <div class="content">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+            <div class="card"><div class="card-title">FORMATION</div>
+                <select id="formationSelect" style="width:100%; padding:15px; border-radius:30px; border:2px solid #c8102e;" onchange="updateTacticVisual()">
+                    <option value="4-3-3">4-3-3</option><option value="4-4-2">4-4-2</option><option value="3-5-2">3-5-2</option>
+                    <option value="4-2-3-1">4-2-3-1</option><option value="5-3-2">5-3-2</option><option value="3-4-3">3-4-3</option>
+                </select>
+            </div>
+            <div class="card"><div class="card-title">STYLE</div>
+                <select id="styleSelect" style="width:100%; padding:15px; border-radius:30px; border:2px solid #c8102e;">
+                    <option value="Équilibré">Équilibré</option><option value="Offensif">Offensif</option><option value="Défensif">Défensif</option>
+                    <option value="Possession">Possession</option><option value="Contre-attaque">Contre-attaque</option>
+                </select>
+            </div>
+        </div>
+        <div class="card"><div class="card-title">DISPOSITIF SUR LE TERRAIN</div><div class="tactic-pitch" id="tacticVisual"></div></div>
+        <button class="btn" style="width:100%; margin-top:20px;" onclick="saveTactics()">VALIDER LA TACTIQUE</button>
+    </div>
+</div>
+
+<!-- EFFECTIF -->
+<div id="squadScreen" class="screen">
+    <div class="red-header">
+        <div class="logo-text">HERMES FC</div>
+        <div class="header-buttons">
+            <button class="btn-outline btn" onclick="showScreen('managerScreen')">RETOUR</button>
+        </div>
+    </div>
+    <div class="content"><div class="card"><div class="card-title">LISTE DES JOUEURS (15)</div><table class="league-table"><thead><tr><th>#</th><th>Nom</th><th>Âge</th><th>Poste</th><th>Note</th><th>Valeur</th><th>État</th></tr></thead><tbody id="squadList"></tbody></table></div></div>
+</div>
+
+<!-- BOUTIQUE -->
+<div id="shopScreen" class="screen">
+    <div class="red-header">
+        <div class="logo-text">HERMES FC</div>
+        <div class="coins-display" id="shopCoinsDisplay"><i class="fas fa-coins"></i> 0</div>
+        <div class="header-buttons">
+            <button class="btn-outline btn" onclick="showScreen('managerScreen')">RETOUR</button>
+        </div>
+    </div>
+    <div class="content"><div class="card"><div class="card-title"><i class="fas fa-store"></i> BOUTIQUE</div><div class="shop-grid" id="shopItems"></div></div></div>
+</div>
+
+<!-- MESSAGES -->
+<div id="inboxScreen" class="screen">
+    <div class="red-header">
+        <div class="logo-text">HERMES FC</div>
+        <div class="header-buttons">
+            <button class="btn-outline btn" onclick="showScreen('managerScreen')">RETOUR</button>
+        </div>
+    </div>
+    <div class="content"><div class="card"><div class="card-title"><i class="fas fa-inbox"></i> MESSAGES</div><div id="inboxMessages"></div></div></div>
+</div>
+
+<!-- COUPE -->
+<div id="cupScreen" class="screen">
+    <div class="red-header">
+        <div class="logo-text">HERMES FC</div>
+        <div class="header-buttons">
+            <button class="btn-outline btn" onclick="showScreen('managerScreen')">RETOUR</button>
+        </div>
+    </div>
+    <div class="content"><div class="card"><div class="card-title"><i class="fas fa-trophy"></i> COUPE NATIONALE</div><div id="cupTree" class="cup-tree"></div></div></div>
+</div>
+
+<!-- CONFÉRENCE DE PRESSE -->
+<div id="pressScreen" class="screen">
+    <div class="red-header">
+        <div class="logo-text">HERMES FC</div>
+        <div class="header-buttons">
+            <button class="btn-outline btn" onclick="skipPressConference()">PASSER</button>
+            <button class="btn-outline btn" onclick="showScreen('managerScreen')">RETOUR</button>
+        </div>
+    </div>
+    <div class="content"><div class="card"><div class="card-title"><i class="fas fa-microphone"></i> CONFÉRENCE DE PRESSE</div><div id="pressContent"></div></div></div>
+</div>
+
+<!-- SIMULATION MATCH -->
+<div id="matchScreen" class="screen">
+    <div class="red-header"><div class="logo-text">HERMES FC</div></div>
+    <div class="content" id="matchContent" style="position: relative;">
+        <div class="match-header">
+            <div style="text-align:center;"><div class="stat-label">DOMICILE</div><div style="font-size:22px; font-weight:700;" id="matchHomeName"></div></div>
+            <div class="score-box" id="matchScore">0 - 0</div>
+            <div style="text-align:center;"><div class="stat-label">EXTÉRIEUR</div><div style="font-size:22px; font-weight:700;" id="matchAwayName"></div></div>
+        </div>
+        <div style="text-align:center;"><span class="time-box" id="matchTime">00:00</span></div>
+        <div class="card">
+            <div class="card-title">COMMENTAIRES</div>
+            <div class="commentary" id="matchComments"></div>
+            <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:20px;">
+                <div><span>Possession</span><span id="statPos">50% - 50%</span></div>
+                <div><span>Tirs</span><span id="statShots">0 - 0</span></div>
+                <div><span>Tirs cadrés</span><span id="statShotsOn">0 - 0</span></div>
+                <div><span>Corners</span><span id="statCorners">0 - 0</span></div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;">
+            <button class="btn-outline btn" onclick="showSubstitutions()"><i class="fas fa-users"></i> REMPLACEMENTS</button>
+            <button class="btn-outline btn" onclick="showTacticalChange()"><i class="fas fa-clipboard-list"></i> CHANGER TACTIQUE</button>
+            <button class="btn" id="simSpeedBtn" onclick="toggleSpeed()"><i class="fas fa-forward"></i> ACCÉLÉRER</button>
+            <button class="btn-outline btn" onclick="endMatchNow()"><i class="fas fa-stop"></i> TERMINER</button>
+        </div>
+        <div id="subPanel" class="card" style="display: none; margin-top: 20px;">
+            <div class="card-title">REMPLACEMENTS (<span id="subsLeft">3</span> restants)</div>
+            <div id="subList" class="team-grid" style="grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));"></div>
+        </div>
+    </div>
+</div>
+
+<!-- LICENCIEMENT -->
+<div id="firedScreen" class="screen">
+    <div class="red-header"><div class="logo-text">HERMES FC</div></div>
+    <div class="content" style="text-align:center;">
+        <div class="card">
+            <i class="fas fa-frown" style="font-size:80px; color:#c8102e;"></i>
+            <h2 style="color:#c8102e;">Vous avez été licencié !</h2>
+            <p id="firedReason">Mauvais résultats</p>
+            <button class="btn" onclick="showJobApplications()">POSTULER AILLEURS</button>
+            <button class="btn-outline btn" onclick="showScreen('coachCreationScreen')">NOUVELLE CARRIÈRE</button>
+        </div>
+    </div>
+</div>
+
+<!-- POSTULATION -->
+<div id="jobApplicationsScreen" class="screen">
+    <div class="red-header">
+        <div class="logo-text">HERMES FC</div>
+        <div class="header-buttons">
+            <button class="btn-outline btn" onclick="showScreen('firedScreen')">RETOUR</button>
+        </div>
+    </div>
+    <div class="content"><div class="card"><div class="card-title">CLUBS DISPONIBLES</div><div id="availableJobs" class="grid-2"></div><button class="btn-outline btn" onclick="showScreen('firedScreen')">RETOUR</button></div></div>
+</div>
+
+<script>
+// ========== DONNÉES DES 16 CLUBS ==========
+const CLUBS = [
+    { id: 'manga', name: 'AS Mangasport', city: 'Moanda', badge: '🟡', rat: 95 },
+    { id: 'fc105', name: 'FC Canon 105', city: 'Libreville', badge: '🔵', rat: 90 },
+    { id: 'bitam', name: 'US Bitam', city: 'Bitam', badge: '🟢', rat: 82 },
+    { id: 'boueng', name: 'AS Bouenguidi', city: 'Koulamoutou', badge: '🟠', rat: 83 },
+    { id: 'mandji', name: 'Stade Mandji', city: 'Port-Gentil', badge: '🔴', rat: 80 },
+    { id: 'oyem', name: 'US Oyem', city: 'Oyem', badge: '🟣', rat: 79 },
+    { id: 'dikaki', name: 'AS Dikaki', city: 'Fougamou', badge: '⚫', rat: 77 },
+    { id: 'cms', name: 'Cercle Mbéri', city: 'Libreville', badge: '🟤', rat: 76 },
+    { id: 'lambac', name: 'Lambaréné AC', city: 'Lambaréné', badge: '🔷', rat: 74 },
+    { id: 'lozo', name: 'Lozo Sports', city: 'Lastourville', badge: '🌕', rat: 73 },
+    { id: 'vautour', name: 'Vautour Club', city: 'Libreville', badge: '⚪', rat: 72 },
+    { id: 'mounana', name: 'CF Mounana', city: 'Libreville', badge: '🔺', rat: 70 },
+    { id: 'bendje', name: 'CS Bendje', city: 'Port-Gentil', badge: '🟩', rat: 68 },
+    { id: 'lac', name: 'Lac Athletic', city: 'Lambaréné', badge: '🔹', rat: 71 },
+    { id: 'migoveen', name: 'Stade Migoveen', city: 'Migoveen', badge: '⚪', rat: 65 },
+    { id: 'ogoo', name: 'Ogooué FC', city: 'Lambaréné', badge: '🟢', rat: 66 }
+];
+
+// Génération de 15 joueurs par club
+function generatePlayers(club) {
+    let players = [];
+    let positions = ['GK', 'DF', 'DF', 'DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW', 'FW', 'DF', 'MF', 'FW', 'GK'];
+    let firstNames = ['Jean','Pierre','Paul','Jacques','Marie','David','Thomas','Kevin','Mickaël','Anthony','Nicolas','François','Olivier','Julien','Alexandre'];
+    let lastNames = ['Evouna','Mbingui','Bekalé','Allogho','Dinda','Ndong','Obame','Nzamba','Bouanga','Meye','Ibouanga','Nkoghe','Essono','Nguema','Obiang'];
+    for (let i = 0; i < 15; i++) {
+        let age = 20 + Math.floor(Math.random() * 10);
+        let pos = positions[i % positions.length];
+        let note = club.rat - 10 + Math.floor(Math.random() * 15);
+        note = Math.max(50, Math.min(99, note));
+        let name = lastNames[Math.floor(Math.random() * lastNames.length)] + ' ' + firstNames[Math.floor(Math.random() * firstNames.length)];
+        players.push({
+            name, age, position: pos, rat: note,
+            value: note * 100000 + Math.random() * 500000,
+            wage: 5000 + Math.random() * 10000,
+            clubId: club.id,
+            injured: false, injuryDays: 0, fatigue: 0,
+            yellowCards: 0, redCard: false, suspension: 0
+        });
+    }
+    return players;
+}
+let players = [];
+CLUBS.forEach(c => { c.players = generatePlayers(c); players.push(...c.players); });
+
+// ========== ÉTAT DU JEU ==========
+let coach = { name:'Scott Baillie', age:45, nationality:'🇬🇦 Gabon', reputation:50, currentClub:null };
+let season = { standings: [], currentMatchday: 1, maxMatchday: 30, finances: 10000000, schedule: [] };
+let cup = { rounds: ['1/8','1/4','1/2','Finale'], fixtures: [] };
+let tactics = { formation:'4-3-3', style:'Équilibré' };
+let matchInterval = null, matchSpeed = 1, matchComments = [], matchStats = {};
+let currentMatch = { home:null, away:null, homeScore:0, awayScore:0, time:0, maxTime:90*60, isCup:false, matchData:null };
+let substitutionsLeft = 3;
+let coins = 0;
+let activeBoosts = [];
+let refereeBiasActive = false;
+let messages = [];
+
+// Calendrier
+let currentDate = new Date(2026, 0, 1);
+const monthNames = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+
+// ========== FONCTIONS DE CALENDRIER ==========
+function initMatchDates() {
+    let leagueDate = new Date(2026, 0, 3);
+    for (let i = 0; i < season.schedule.length; i++) {
+        for (let match of season.schedule[i]) {
+            match.date = new Date(leagueDate);
+        }
+        leagueDate.setDate(leagueDate.getDate() + 7);
+    }
+    let cupDate = new Date(2026, 0, 7);
+    for (let i = 0; i < cup.fixtures.length; i++) {
+        cup.fixtures[i].date = new Date(cupDate);
+        cupDate.setDate(cupDate.getDate() + 14);
+    }
+}
+
+function updateDateDisplay() {
+    document.getElementById('currentDate').innerText = `${currentDate.getDate()} ${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+    let matchToday = null;
+    for (let day of season.schedule) {
+        for (let m of day) {
+            if (m.date && m.date.toDateString() === currentDate.toDateString() && !m.played) {
+                if (m.home === coach.currentClub?.id || m.away === coach.currentClub?.id) {
+                    matchToday = m;
+                    break;
+                }
+            }
+        }
+        if (matchToday) break;
+    }
+    if (!matchToday) {
+        for (let m of cup.fixtures) {
+            if (m.date && m.date.toDateString() === currentDate.toDateString() && !m.played) {
+                if (m.home === coach.currentClub?.id || m.away === coach.currentClub?.id) {
+                    matchToday = m;
+                    break;
+                }
+            }
+        }
+    }
+    if (matchToday) {
+        let homeClub = CLUBS.find(c => c.id === matchToday.home);
+        let awayClub = CLUBS.find(c => c.id === matchToday.away);
+        document.getElementById('preHomeName').innerText = homeClub.name;
+        document.getElementById('preAwayName').innerText = awayClub.name;
+        document.getElementById('preStadium').innerText = homeClub.city ? 'Stade '+homeClub.city : 'Stade Local';
+        document.getElementById('preDate').innerText = matchToday.date.toLocaleDateString('fr-FR');
+        document.getElementById('preHomeForm').innerHTML = getFormBadges(homeClub.id);
+        document.getElementById('preAwayForm').innerHTML = getFormBadges(awayClub.id);
+        document.getElementById('playMatchBtn').disabled = false;
+    } else {
+        document.getElementById('preHomeName').innerText = 'Aucun match';
+        document.getElementById('preAwayName').innerText = '';
+        document.getElementById('preHomeForm').innerHTML = '';
+        document.getElementById('preAwayForm').innerHTML = '';
+        document.getElementById('playMatchBtn').disabled = true;
+    }
+}
+
+function getFormBadges(clubId) {
+    let standing = season.standings.find(s => s.id === clubId);
+    if (!standing || !standing.lastResults) return '- - - - -';
+    return standing.lastResults.map(r => `<span class="form-badge form-${r==='V'?'win':r==='N'?'draw':'loss'}">${r}</span>`).join('') || '- - - - -';
+}
+
+function advanceDay() {
+    currentDate.setDate(currentDate.getDate() + 1);
+    updateDateDisplay();
+    players.forEach(p => {
+        if (p.injured) { p.injuryDays--; if (p.injuryDays<=0) { p.injured=false; p.injuryDays=0; } }
+        if (p.suspension > 0) p.suspension--;
+    });
+    refreshSquad();
+}
+
+// ========== GÉNÉRATION DU CALENDRIER ==========
+function generateSchedule() {
+    let teams = CLUBS.map(c => c.id);
+    let numTeams = teams.length;
+    let rounds = [];
+    if (numTeams % 2 == 1) teams.push(null);
+    let numRounds = teams.length - 1;
+    for (let round = 0; round < numRounds; round++) {
+        let roundMatches = [];
+        for (let i = 0; i < teams.length / 2; i++) {
+            let home = teams[i];
+            let away = teams[teams.length - 1 - i];
+            if (home !== null && away !== null) {
+                roundMatches.push({ home: home, away: away, played: false });
+            }
+        }
+        rounds.push(roundMatches);
+        teams.splice(1, 0, teams.pop());
+    }
+    let returnRounds = rounds.map(round => round.map(m => ({ home: m.away, away: m.home, played: false })));
+    return rounds.concat(returnRounds);
+}
+
+function generateCupFixtures() {
+    let teams = CLUBS.map(c => c.id);
+    for (let i = teams.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [teams[i], teams[j]] = [teams[j], teams[i]];
+    }
+    let fixtures = [];
+    for (let i = 0; i < 8; i++) {
+        fixtures.push({ home: teams[2*i], away: teams[2*i+1], played: false, round: '1/8', homeScore:0, awayScore:0 });
+    }
+    return fixtures;
+}
+
+// ========== FONCTIONS D'AFFICHAGE ==========
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'managerScreen') refreshManager();
+    if (id === 'squadScreen') refreshSquad();
+    if (id === 'shopScreen') refreshShop();
+    if (id === 'inboxScreen') refreshInbox();
+    if (id === 'tacticsScreen') updateTacticVisual();
+    if (id === 'cupScreen') updateCupTree();
+    updateCoinsDisplay();
+    updateDateDisplay();
+}
+
+// Splash
+let progress = 0;
+let interval = setInterval(() => {
+    progress += 2;
+    document.getElementById('splashProgress').style.width = progress + '%';
+    if (progress >= 100) {
+        clearInterval(interval);
+        showScreen('coachCreationScreen');
+    }
+}, 30);
+
+function createCoach() {
+    coach.name = document.getElementById('coachNameInput').value || 'Scott Baillie';
+    coach.age = parseInt(document.getElementById('coachAgeInput').value) || 45;
+    coach.nationality = document.getElementById('coachNationalityInput').value;
+    showScreen('teamSelectScreen');
+    fillTeamList();
+}
+
+function fillTeamList() {
+    let list = document.getElementById('teamList');
+    list.innerHTML = '';
+    CLUBS.forEach(club => {
+        let div = document.createElement('div');
+        div.className = 'team-card';
+        div.innerHTML = `${club.badge} ${club.name}<br><span class="team-rating">Note: ${club.rat}</span>`;
+        div.onclick = () => selectTeam(club.id);
+        list.appendChild(div);
+    });
+}
+
+let selectedTeam = CLUBS[0].id;
+function selectTeam(clubId) {
+    selectedTeam = clubId;
+    document.querySelectorAll('.team-card').forEach(el => el.classList.remove('selected'));
+    event.target.classList.add('selected');
+}
+
+function startNewCareer() {
+    coach.currentClub = CLUBS.find(c => c.id === selectedTeam);
+    season.standings = CLUBS.map(c => ({
+        id: c.id, name: c.name, badge: c.badge,
+        played: 0, won: 0, drawn: 0, lost: 0,
+        goalsFor: 0, goalsAgainst: 0, points: 0,
+        lastResults: []
+    }));
+    season.schedule = generateSchedule();
+    cup.fixtures = generateCupFixtures();
+    season.currentMatchday = 1;
+    season.finances = 10000000;
+    coins = 0;
+    activeBoosts = [];
+    refereeBiasActive = false;
+    messages = [
+        { sender: 'Président', text: `Bienvenue à ${coach.currentClub.name} !`, icon: 'fa-user-tie' },
+        { sender: 'Staff médical', text: 'Tous les joueurs sont en forme.', icon: 'fa-user-md' }
+    ];
+    initMatchDates();
+    showScreen('managerScreen');
+}
+
+function refreshManager() {
+    if (!coach.currentClub) return;
+    document.getElementById('clubBudget').innerText = (season.finances/1e6).toFixed(1)+'M';
+    let myStanding = season.standings.find(s => s.id === coach.currentClub.id);
+    document.getElementById('clubPoints').innerText = myStanding ? myStanding.points : 0;
+    let sorted = [...season.standings].sort((a,b)=>b.points - a.points);
+    let rank = sorted.findIndex(s => s.id === coach.currentClub.id)+1;
+    document.getElementById('clubRank').innerText = rank ? rank + 'e' : '-';
+
+    let sortedTable = [...season.standings].sort((a,b)=>b.points - a.points);
+    let html = '';
+    sortedTable.forEach((c,i) => {
+        let diff = c.goalsFor - c.goalsAgainst;
+        html += `<tr><td>${i+1}</td><td>${c.badge} ${c.name}</td><td>${c.played}</td><td>${diff>0?'+'+diff:diff}</td><td><strong>${c.points}</strong></td></tr>`;
+    });
+    document.getElementById('leagueTableBody').innerHTML = html;
+
+    let messageArea = document.getElementById('messageArea');
+    messageArea.innerHTML = messages.slice(-3).map(m => `
+        <div class="message-box"><div class="message-icon"><i class="fas ${m.icon}"></i></div><div class="message-content"><div class="message-sender">${m.sender}</div><div class="message-text">${m.text}</div></div></div>
+    `).join('');
+}
+
+function refreshSquad() {
+    if (!coach.currentClub) return;
+    let squad = players.filter(p => p.clubId === coach.currentClub.id);
+    let html = '';
+    squad.forEach((p,i) => {
+        let injuryBadge = p.injured ? ' <span style="color:red;">(blessé)</span>' : '';
+        let suspendBadge = p.suspension > 0 ? ` <span style="color:orange;">(suspendu ${p.suspension} m)</span>` : '';
+        html += `<tr><td>${i+1}</td><td>${p.name}${injuryBadge}${suspendBadge}</td><td>${p.age}</td><td>${p.position}</td><td>${p.rat}</td><td>${(p.value/1e6).toFixed(1)}M</td><td>${p.injured ? p.injuryDays+'j' : (p.suspension>0 ? p.suspension+' m' : 'OK')}</td></tr>`;
+    });
+    document.getElementById('squadList').innerHTML = html;
+    updateInjuredList();
+    updateSuspendedList();
+}
+
+function updateInjuredList() {
+    let injured = players.filter(p => p.clubId === coach.currentClub.id && p.injured);
+    document.getElementById('injuredList').innerHTML = injured.length ? injured.map(p => `<p>${p.name} - ${p.injuryDays}j</p>`).join('') : '<p>Aucun blessé</p>';
+}
+function updateSuspendedList() {
+    let suspended = players.filter(p => p.clubId === coach.currentClub.id && p.suspension > 0);
+    document.getElementById('suspendedList').innerHTML = suspended.length ? suspended.map(p => `<p>${p.name} - ${p.suspension} matchs</p>`).join('') : '<p>Aucun suspendu</p>';
+}
+
+// ========== NOUVELLE VERSION DE LA TACTIQUE ==========
+function updateTacticVisual() {
+    let formation = document.getElementById('formationSelect').value;
+    let pitch = document.getElementById('tacticVisual');
+    pitch.innerHTML = '';
+    if (!coach.currentClub) return;
+    let squad = players.filter(p => p.clubId === coach.currentClub.id && !p.injured && p.suspension === 0);
+    let starters = squad.slice(0,11);
+    // Définition des positions par formation (de l'arrière vers l'avant)
+    let lines = [];
+    if (formation === '4-3-3') {
+        lines = [
+            [0],          // Gardien
+            [1,2,3,4],    // Défenseurs
+            [5,6,7],      // Milieux
+            [8,9,10]      // Attaquants
+        ];
+    } else if (formation === '4-4-2') {
+        lines = [
+            [0],
+            [1,2,3,4],
+            [5,6,7,8],
+            [9,10]
+        ];
+    } else if (formation === '3-5-2') {
+        lines = [
+            [0],
+            [1,2,3],
+            [4,5,6,7,8],
+            [9,10]
+        ];
+    } else if (formation === '4-2-3-1') {
+        lines = [
+            [0],
+            [1,2,3,4],
+            [5,6],
+            [7,8,9],
+            [10]
+        ];
+    } else if (formation === '5-3-2') {
+        lines = [
+            [0],
+            [1,2,3,4,5],
+            [6,7,8],
+            [9,10]
+        ];
+    } else if (formation === '3-4-3') {
+        lines = [
+            [0],
+            [1,2,3],
+            [4,5,6,7],
+            [8,9,10]
+        ];
+    }
+    // Parcourir les lignes dans l'ordre (de l'arrière vers l'avant)
+    lines.forEach(line => {
+        let row = document.createElement('div'); row.className = 'tactic-row';
+        line.forEach(idx => {
+            let player = starters[idx];
+            let slot = document.createElement('div'); slot.className = 'tactic-player-slot';
+            if (player) {
+                slot.innerHTML = `<div class="tactic-player-circle">${player.position}</div><div class="tactic-player-name">${player.name}</div>`;
+            } else {
+                slot.innerHTML = `<div class="tactic-player-circle">?</div><div class="tactic-player-name">Remplaçant</div>`;
+            }
+            row.appendChild(slot);
+        });
+        pitch.appendChild(row);
+    });
+}
+
+function saveTactics() {
+    tactics.formation = document.getElementById('formationSelect').value;
+    tactics.style = document.getElementById('styleSelect').value;
+    messages.push({ sender: 'Staff', text: 'Tactique mise à jour.', icon: 'fa-clipboard' });
+    alert('Tactique enregistrée !');
+    showScreen('managerScreen');
+}
+
+// ========== BOUTIQUE ==========
+function refreshShop() {
+    let items = [
+        { id: 'attack', name: '⚡ Boost d\'attaque', desc: '+10% de force pour le prochain match', price: 500, effect: { attackBoost: 1.1 } },
+        { id: 'defense', name: '🛡️ Rempart défensif', desc: '-10% de buts encaissés', price: 500, effect: { defenseBoost: 0.9 } },
+        { id: 'heal', name: '💊 Soins intensifs', desc: 'Récupération plus rapide', price: 300, effect: { healBoost: true } },
+        { id: 'motivation', name: '🔥 Motivation', desc: '+5% de chances de but', price: 400, effect: { goalBoost: 1.05 } },
+        { id: 'referee', name: '🤝 Pression sur l\'arbitre', desc: '50% de chance d\'avantage', price: 600, effect: { refereeBias: true } },
+        { id: 'youth', name: '🌟 Centre de formation', desc: '+1 note à tous les jeunes (-23 ans)', price: 800, effect: { youth: true } },
+        { id: 'scout', name: '🔍 Rapport scout', desc: 'Connaître la tactique adverse (bonus)', price: 350, effect: { scout: true } },
+        { id: 'physio', name: '💆 Massages', desc: 'Réduit la fatigue de tous les joueurs', price: 400, effect: { massage: true } }
+    ];
+    let html = '';
+    items.forEach(boost => {
+        html += `<div class="shop-item"><h3>${boost.name}</h3><p>${boost.desc}</p><div class="price">${boost.price} FCFA</div><button class="btn" onclick="buyBoost('${boost.id}')" ${coins < boost.price ? 'disabled style="opacity:0.5;"' : ''}>Acheter</button></div>`;
+    });
+    document.getElementById('shopItems').innerHTML = html;
+}
+
+function buyBoost(boostId) {
+    const boostDef = [
+        { id: 'attack', price:500, effect: { attackBoost:1.1 } },
+        { id: 'defense', price:500, effect: { defenseBoost:0.9 } },
+        { id: 'heal', price:300, effect: { healBoost:true } },
+        { id: 'motivation', price:400, effect: { goalBoost:1.05 } },
+        { id: 'referee', price:600, effect: { refereeBias:true } },
+        { id: 'youth', price:800, effect: { youth:true } },
+        { id: 'scout', price:350, effect: { scout:true } },
+        { id: 'physio', price:400, effect: { massage:true } }
+    ].find(b => b.id === boostId);
+    if (!boostDef) return;
+    if (coins < boostDef.price) { alert('Pièces insuffisantes'); return; }
+    coins -= boostDef.price;
+    if (boostId === 'referee') {
+        if (Math.random() < 0.5) { refereeBiasActive = true; messages.push({ sender:'Info', text:'Arbitre favorable!', icon:'fa-gavel' }); alert('L\'arbitre a accepté !'); }
+        else { messages.push({ sender:'Info', text:'Corruption échouée', icon:'fa-gavel' }); alert('L\'arbitre a refusé !'); }
+    } else if (boostId === 'youth') {
+        players.filter(p => p.clubId === coach.currentClub.id && p.age <= 23).forEach(p => p.rat++);
+        messages.push({ sender:'Staff', text:'Centre de formation actif', icon:'fa-graduation-cap' });
+        alert('Jeunes améliorés !');
+    } else if (boostId === 'scout') {
+        activeBoosts.push(boostDef);
+        messages.push({ sender:'Staff', text:'Rapport scout reçu', icon:'fa-binoculars' });
+        alert('Rapport scout utilisé !');
+    } else if (boostId === 'physio') {
+        players.filter(p => p.clubId === coach.currentClub.id).forEach(p => p.fatigue = Math.max(0, p.fatigue-20));
+        messages.push({ sender:'Staff médical', text:'Massages effectués', icon:'fa-spa' });
+        alert('Fatigue réduite !');
+    } else {
+        activeBoosts.push(boostDef);
+        messages.push({ sender:'Magasin', text:`Achat: ${boostDef.id}`, icon:'fa-store' });
+        alert('Boost acheté !');
+    }
+    updateCoinsDisplay();
+    refreshShop();
+    refreshSquad();
+}
+
+function updateCoinsDisplay() {
+    document.getElementById('coinsDisplay').innerHTML = `<i class="fas fa-coins"></i> ${coins}`;
+    document.getElementById('shopCoinsDisplay').innerHTML = `<i class="fas fa-coins"></i> ${coins}`;
+}
+
+// ========== ENTRAÎNEMENT ==========
+function startTraining(type) {
+    let squad = players.filter(p => p.clubId === coach.currentClub.id && !p.injured);
+    let effect = '';
+    let injuryRisk = 0.1;
+    squad.forEach(p => {
+        if (Math.random() < injuryRisk) {
+            p.injured = true;
+            p.injuryDays = 7 + Math.floor(Math.random()*14);
+            effect += `<p>${p.name} blessé (${p.injuryDays}j)</p>`;
+            messages.push({ sender:'Staff médical', text:`${p.name} blessé.`, icon:'fa-user-md' });
+        } else {
+            if (type === 'attack' && (p.position.includes('FW')||p.position.includes('MF'))) { p.rat++; effect += `<p>${p.name} progresse en attaque (+1)</p>`; }
+            else if (type === 'defense' && (p.position.includes('DF')||p.position.includes('MF'))) { p.rat++; effect += `<p>${p.name} progresse en défense (+1)</p>`; }
+            else if (type === 'fitness') { p.fatigue = Math.max(0, p.fatigue-10); effect += `<p>${p.name} améliore son endurance.</p>`; }
+        }
+    });
+    document.getElementById('trainingResult').innerHTML = effect || '<p>Entraînement terminé sans incident.</p>';
+    refreshSquad();
+}
+
+// ========== MESSAGES ==========
+function refreshInbox() {
+    document.getElementById('inboxMessages').innerHTML = messages.map(m => `
+        <div class="message-box"><div class="message-icon"><i class="fas ${m.icon}"></i></div><div class="message-content"><div class="message-sender">${m.sender}</div><div class="message-text">${m.text}</div></div></div>
+    `).join('');
+}
+
+// ========== CONFÉRENCE DE PRESSE ==========
+function showPressConference(when) {
+    showScreen('pressScreen');
+    let questions = when === 'before' ? 
+        [{ question:"Quelle est votre approche ?", options:[{text:"Offensive", effect:"offensive"},{text:"Défensive", effect:"defensive"},{text:"Équilibrée", effect:"neutral"}] }] :
+        [{ question:"Votre sentiment ?", options:[{text:"Content", effect:"happy"},{text:"Déçu", effect:"disappointed"},{text:"Résigné", effect:"philosophical"}] }];
+    let q = questions[0];
+    let html = `<div class="press-question">${q.question}</div>`;
+    q.options.forEach(opt => { html += `<div class="press-option" onclick="answerPress('${opt.effect}')">${opt.text}</div>`; });
+    html += `<div class="press-option" onclick="skipPressConference()">⏭️ Passer</div>`;
+    document.getElementById('pressContent').innerHTML = html;
+}
+function skipPressConference() { showScreen('managerScreen'); }
+function answerPress(effect) {
+    let msg = { offensive:"Approche offensive.", defensive:"Approche défensive.", neutral:"Approche équilibrée.", happy:"Content.", disappointed:"Déçu.", philosophical:"Philosophique." }[effect] || "Réponse enregistrée.";
+    messages.push({ sender:'Médias', text:msg, icon:'fa-newspaper' });
+    alert(msg);
+    showScreen('managerScreen');
+}
+
+// ========== SIMULATION DES AUTRES MATCHS ==========
+function simulateOtherMatches(dayIndex) {
+    if (!season.schedule[dayIndex]) return;
+    for (let match of season.schedule[dayIndex]) {
+        if (match.played) continue;
+        let homeClub = CLUBS.find(c => c.id === match.home);
+        let awayClub = CLUBS.find(c => c.id === match.away);
+        if (homeClub.id === coach.currentClub.id || awayClub.id === coach.currentClub.id) continue;
+        let { homeGoals, awayGoals } = simulateMatchResult(homeClub, awayClub, false);
+        match.played = true;
+        updateStandings(match.home, match.away, homeGoals, awayGoals);
+    }
+    for (let match of cup.fixtures) {
+        if (match.played) continue;
+        if (match.date && match.date <= currentDate && match.home !== coach.currentClub.id && match.away !== coach.currentClub.id) {
+            let homeClub = CLUBS.find(c => c.id === match.home);
+            let awayClub = CLUBS.find(c => c.id === match.away);
+            let { homeGoals, awayGoals } = simulateMatchResult(homeClub, awayClub, false);
+            match.played = true;
+            match.homeScore = homeGoals;
+            match.awayScore = awayGoals;
+            let winner = homeGoals > awayGoals ? match.home : match.away;
+            let round = match.round;
+            if (round !== 'Finale') {
+                let nextRound = { '1/8':'1/4', '1/4':'1/2', '1/2':'Finale' }[round];
+                let otherMatch = cup.fixtures.find(f => f.round === round && f !== match && f.played);
+                if (otherMatch) {
+                    let otherWinner = otherMatch.homeScore > otherMatch.awayScore ? otherMatch.home : otherMatch.away;
+                    cup.fixtures.push({ home: winner, away: otherWinner, played: false, round: nextRound, date: new Date(match.date.getTime() + 14*24*60*60*1000) });
+                }
+            }
+        }
+    }
+}
+
+function simulateMatchResult(homeClub, awayClub, useBoosts) {
+    let homeStrength = homeClub.rat;
+    let awayStrength = awayClub.rat;
+    let attackBoost = 1.0, goalBoost = 1.0;
+    if (useBoosts) {
+        activeBoosts.forEach(b => { if (b.effect.attackBoost) attackBoost *= b.effect.attackBoost; if (b.effect.goalBoost) goalBoost *= b.effect.goalBoost; });
+    }
+    let homeGoals = 0, awayGoals = 0;
+    for (let i=0; i<90; i++) {
+        if (Math.random() < 0.02 * (homeStrength/100) * (useBoosts && coach.currentClub.id===homeClub.id ? attackBoost : 1) * (useBoosts && coach.currentClub.id===homeClub.id ? goalBoost : 1)) homeGoals++;
+        if (Math.random() < 0.02 * (awayStrength/100) * (useBoosts && coach.currentClub.id===awayClub.id ? attackBoost : 1) * (useBoosts && coach.currentClub.id===awayClub.id ? goalBoost : 1)) awayGoals++;
+    }
+    return { homeGoals: Math.min(5,homeGoals), awayGoals: Math.min(5,awayGoals) };
+}
+
+function updateStandings(homeId, awayId, homeGoals, awayGoals) {
+    let homeStanding = season.standings.find(s => s.id === homeId);
+    let awayStanding = season.standings.find(s => s.id === awayId);
+    homeStanding.played++; awayStanding.played++;
+    homeStanding.goalsFor += homeGoals; homeStanding.goalsAgainst += awayGoals;
+    awayStanding.goalsFor += awayGoals; awayStanding.goalsAgainst += homeGoals;
+    let homeResult, awayResult;
+    if (homeGoals > awayGoals) {
+        homeStanding.won++; homeStanding.points+=3; awayStanding.lost++;
+        homeResult='V'; awayResult='D';
+    } else if (homeGoals < awayGoals) {
+        awayStanding.won++; awayStanding.points+=3; homeStanding.lost++;
+        homeResult='D'; awayResult='V';
+    } else {
+        homeStanding.drawn++; awayStanding.drawn++;
+        homeStanding.points+=1; awayStanding.points+=1;
+        homeResult='N'; awayResult='N';
+    }
+    if (!homeStanding.lastResults) homeStanding.lastResults = [];
+    if (!awayStanding.lastResults) awayStanding.lastResults = [];
+    homeStanding.lastResults.push(homeResult);
+    awayStanding.lastResults.push(awayResult);
+    if (homeStanding.lastResults.length > 5) homeStanding.lastResults.shift();
+    if (awayStanding.lastResults.length > 5) awayStanding.lastResults.shift();
+}
+
+// ========== SIMULATION MATCH JOUEUR ==========
+function simulateMatch() {
+    let matchToday = null;
+    for (let day of season.schedule) {
+        for (let m of day) {
+            if (m.date && m.date.toDateString()===currentDate.toDateString() && !m.played) {
+                if (m.home === coach.currentClub.id || m.away === coach.currentClub.id) {
+                    matchToday = m;
+                    break;
+                }
+            }
+        }
+        if (matchToday) break;
+    }
+    if (!matchToday) {
+        for (let m of cup.fixtures) {
+            if (m.date && m.date.toDateString()===currentDate.toDateString() && !m.played) {
+                if (m.home === coach.currentClub.id || m.away === coach.currentClub.id) {
+                    matchToday = m;
+                    break;
+                }
+            }
+        }
+    }
+    if (!matchToday) { alert('Aucun match pour votre équipe aujourd\'hui.'); return; }
+
+    let homeClub = CLUBS.find(c => c.id === matchToday.home);
+    let awayClub = CLUBS.find(c => c.id === matchToday.away);
+    showScreen('matchScreen');
+    currentMatch = { home: homeClub, away: awayClub, homeScore:0, awayScore:0, time:0, maxTime:90*60, matchData:matchToday, isCup: matchToday.round ? true : false };
+    players.forEach(p => { p.yellowCards = 0; p.redCard = false; });
+    matchComments = [{ text:'Coup d\'envoi !', minute:0, icon:'fa-whistle' }];
+    matchStats = { possession:[50,50], shots:[0,0], shotsOn:[0,0], corners:[0,0] };
+    animateEvent('kickoff');
+    updateMatchUI();
+    substitutionsLeft = 3;
+    document.getElementById('subsLeft').innerText = substitutionsLeft;
+
+    let attackBoost = 1.0, goalBoost = 1.0;
+    activeBoosts.forEach(b => { if (b.effect.attackBoost) attackBoost *= b.effect.attackBoost; if (b.effect.goalBoost) goalBoost *= b.effect.goalBoost; });
+    let refBias = refereeBiasActive;
+    refereeBiasActive = false;
+    activeBoosts = [];
+
+    if (matchInterval) clearInterval(matchInterval);
+    matchInterval = setInterval(() => {
+        if (currentMatch.time >= currentMatch.maxTime) {
+            clearInterval(matchInterval);
+            endMatch(attackBoost, goalBoost, refBias);
+            return;
+        }
+        currentMatch.time += matchSpeed * 10;
+        let minute = Math.floor(currentMatch.time/60);
+        document.getElementById('matchTime').innerText = `${minute.toString().padStart(2,'0')}:${Math.floor(currentMatch.time%60).toString().padStart(2,'0')}`;
+        if (Math.random() < 0.3) {
+            let homeProb = 0.02 * (currentMatch.home.rat/100) * (tactics.style==='Offensif'?1.2:1);
+            let awayProb = 0.02 * (currentMatch.away.rat/100) * (tactics.style==='Offensif'?1.2:1);
+            if (coach.currentClub.id === currentMatch.home.id) { homeProb *= attackBoost * goalBoost; if (refBias) homeProb *= 1.1; }
+            else { awayProb *= attackBoost * goalBoost; if (refBias) awayProb *= 1.1; }
+            let r = Math.random();
+            if (r < homeProb) {
+                let player = currentMatch.home.players[Math.floor(Math.random()*11)];
+                currentMatch.homeScore++;
+                matchComments.push({ text:`⚽ BUT de ${player.name} !`, minute, icon:'fa-futbol' });
+                matchStats.shotsOn[0]++; matchStats.shots[0]++;
+                animateEvent('goal');
+                if (Math.random()<0.02) injurePlayer(player);
+            } else if (r < homeProb+awayProb) {
+                let player = currentMatch.away.players[Math.floor(Math.random()*11)];
+                currentMatch.awayScore++;
+                matchComments.push({ text:`⚽ BUT de ${player.name} !`, minute, icon:'fa-futbol' });
+                matchStats.shotsOn[1]++; matchStats.shots[1]++;
+                animateEvent('goal');
+                if (Math.random()<0.02) injurePlayer(player);
+            } else if (r < homeProb+awayProb+0.1) {
+                let team = Math.random()<0.5?'home':'away';
+                let player = (team==='home'?currentMatch.home:currentMatch.away).players[Math.floor(Math.random()*11)];
+                matchStats.shots[team==='home'?0:1]++;
+                if (Math.random()<0.5) { matchStats.shotsOn[team==='home'?0:1]++; matchComments.push({ text:`Tir cadré de ${player.name}`, minute, icon:'fa-bullseye' }); }
+                else { matchComments.push({ text:`Tir non cadré de ${player.name}`, minute, icon:'fa-times' }); }
+            } else if (r < homeProb+awayProb+0.15) {
+                let team = Math.random()<0.5?'home':'away';
+                matchStats.corners[team==='home'?0:1]++;
+                matchComments.push({ text:`Corner pour ${team==='home'?currentMatch.home.name:currentMatch.away.name}`, minute, icon:'fa-flag' });
+            } else if (r < homeProb+awayProb+0.18) {
+                matchComments.push({ text:'Hors-jeu', minute, icon:'fa-flag' });
+                animateEvent('offside');
+            }
+            if (Math.random() < 0.02) {
+                let team = Math.random()<0.5?'home':'away';
+                let player = (team==='home'?currentMatch.home:currentMatch.away).players[Math.floor(Math.random()*11)];
+                if (Math.random()<0.3) {
+                    player.yellowCards++;
+                    matchComments.push({ text:`🟨 Jaune pour ${player.name}`, minute, icon:'fa-square' });
+                    if (player.yellowCards>=2) { player.redCard=true; player.suspension=2; matchComments.push({ text:`🟥 Rouge pour ${player.name}`, minute, icon:'fa-square' }); }
+                } else matchComments.push({ text:`Faute de ${player.name}`, minute, icon:'fa-exclamation-triangle' });
+            }
+        }
+        matchStats.possession[0] = 50 + Math.floor(Math.random()*10)-5;
+        matchStats.possession[1] = 100 - matchStats.possession[0];
+        if (currentMatch.time >= 45*60 && currentMatch.time < 46*60 && !matchComments.some(c=>c.text.includes('MI-TEMPS'))) {
+            matchComments.push({ text:'⏸️ MI-TEMPS', minute:45, icon:'fa-pause' }); animateEvent('halftime');
+        }
+        updateMatchUI();
+        document.getElementById('matchComments').scrollTop = document.getElementById('matchComments').scrollHeight;
+    }, 200);
+}
+
+function injurePlayer(player) {
+    if (!player.injured && Math.random()<0.3) {
+        player.injured = true; player.injuryDays = 7+Math.floor(Math.random()*14);
+        matchComments.push({ text:`🩺 Blessure de ${player.name} !`, minute: Math.floor(currentMatch.time/60)+1, icon:'fa-bolt' });
+    }
+}
+
+function updateMatchUI() {
+    document.getElementById('matchHomeName').innerText = currentMatch.home.name;
+    document.getElementById('matchAwayName').innerText = currentMatch.away.name;
+    document.getElementById('matchScore').innerText = `${currentMatch.homeScore} - ${currentMatch.awayScore}`;
+    let mins = Math.floor(currentMatch.time/60), secs = Math.floor(currentMatch.time%60);
+    document.getElementById('matchTime').innerText = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+    let commentsHtml = matchComments.slice(-15).map(c => `<div class="comment"><i class="fas ${c.icon||'fa-comment'}"></i> ${c.minute}' - ${c.text}</div>`).join('');
+    document.getElementById('matchComments').innerHTML = commentsHtml;
+    document.getElementById('statPos').innerText = `${matchStats.possession[0]}% - ${matchStats.possession[1]}%`;
+    document.getElementById('statShots').innerText = `${matchStats.shots[0]} - ${matchStats.shots[1]}`;
+    document.getElementById('statShotsOn').innerText = `${matchStats.shotsOn[0]} - ${matchStats.shotsOn[1]}`;
+    document.getElementById('statCorners').innerText = `${matchStats.corners[0]} - ${matchStats.corners[1]}`;
+}
+
+function toggleSpeed() {
+    matchSpeed = matchSpeed===1?3:1;
+    document.getElementById('simSpeedBtn').innerHTML = matchSpeed===1 ? '<i class="fas fa-forward"></i> ACCÉLÉRER' : '<i class="fas fa-backward"></i> RALENTIR';
+}
+
+function endMatchNow() {
+    clearInterval(matchInterval);
+    endMatch(1,1,false);
+}
+
+function endMatch(attackBoost, goalBoost, refBias) {
+    currentMatch.matchData.played = true;
+    currentMatch.matchData.homeScore = currentMatch.homeScore;
+    currentMatch.matchData.awayScore = currentMatch.awayScore;
+    if (!currentMatch.isCup) {
+        updateStandings(currentMatch.home.id, currentMatch.away.id, currentMatch.homeScore, currentMatch.awayScore);
+    } else {
+        let winner = currentMatch.homeScore > currentMatch.awayScore ? currentMatch.home.id : currentMatch.away.id;
+        let round = currentMatch.matchData.round;
+        if (round !== 'Finale') {
+            let nextRound = { '1/8':'1/4', '1/4':'1/2', '1/2':'Finale' }[round];
+            let otherMatch = cup.fixtures.find(f => f.round === round && f !== currentMatch.matchData && f.played);
+            if (otherMatch) {
+                let otherWinner = otherMatch.homeScore > otherMatch.awayScore ? otherMatch.home : otherMatch.away;
+                cup.fixtures.push({ home: winner, away: otherWinner, played: false, round: nextRound, date: new Date(currentMatch.matchData.date.getTime() + 14*24*60*60*1000) });
+            }
+        }
+    }
+    let isVictory = (currentMatch.homeScore > currentMatch.awayScore && coach.currentClub.id === currentMatch.home.id) ||
+                    (currentMatch.homeScore < currentMatch.awayScore && coach.currentClub.id === currentMatch.away.id);
+    let isDraw = (currentMatch.homeScore === currentMatch.awayScore);
+    if (isVictory) { coins += 50; alert('Victoire ! +50 pièces'); }
+    else if (isDraw) { coins += 20; alert('Match nul ! +20 pièces'); }
+    else alert('Défaite. Pas de pièces.');
+
+    let dayIndex = season.currentMatchday - 1;
+    simulateOtherMatches(dayIndex);
+    if (!currentMatch.isCup) season.currentMatchday++;
+    updateCoinsDisplay();
+    showScreen('managerScreen');
+    showPressConference('after');
+}
+
+function animateEvent(type) {
+    let content = document.getElementById('matchContent');
+    let animDiv = document.createElement('div'); animDiv.className = 'event-animation';
+    if (type==='goal') { animDiv.innerHTML = '⚽⚽⚽<br>BUUUUT !'; animDiv.style.color = '#FFD700'; animDiv.style.fontSize='60px'; }
+    else if (type==='miss') { animDiv.innerHTML = '❌ TIR MANQUÉ'; animDiv.style.color='#FF4444'; }
+    else if (type==='offside') { animDiv.innerHTML = '🚩 HORS-JEU'; animDiv.style.color='#FFA500'; }
+    else if (type==='kickoff') { animDiv.innerHTML = '🎤 COUP D\'ENVOI'; animDiv.style.color='#00FFB3'; }
+    else if (type==='halftime') { animDiv.innerHTML = '⏸️ MI-TEMPS'; animDiv.style.color='#FFD700'; }
+    else if (type==='fulltime') { animDiv.innerHTML = '🏁 FIN DU MATCH'; animDiv.style.color='#FFD700'; }
+    content.appendChild(animDiv);
+    setTimeout(() => animDiv.remove(), 2000);
+}
+
+// ========== REMPLACEMENTS ==========
+function showSubstitutions() {
+    let panel = document.getElementById('subPanel');
+    if (panel.style.display === 'none') {
+        let allPlayers = players.filter(p => p.clubId === coach.currentClub.id && !p.injured && p.suspension===0);
+        let subs = allPlayers.slice(11);
+        let html = '';
+        subs.forEach(p => { html += `<div class="team-card" style="cursor:pointer;" onclick="substitute('${p.name}')"><div>${p.name}</div><div>${p.position} - ${p.rat}</div></div>`; });
+        document.getElementById('subList').innerHTML = html;
+        document.getElementById('subsLeft').innerText = substitutionsLeft;
+        panel.style.display = 'block';
+    } else panel.style.display = 'none';
+}
+function substitute(playerName) {
+    if (substitutionsLeft <= 0) { alert('Plus de remplacements'); return; }
+    substitutionsLeft--;
+    matchComments.push({ text:`🔄 Remplacement : ${playerName} entre.`, minute: Math.floor(currentMatch.time/60)+1, icon:'fa-rotate' });
+    document.getElementById('subsLeft').innerText = substitutionsLeft;
+    document.getElementById('subPanel').style.display = 'none';
+    updateMatchUI();
+    document.getElementById('matchComments').scrollTop = document.getElementById('matchComments').scrollHeight;
+}
+function showTacticalChange() {
+    tactics.style = tactics.style === 'Offensif' ? 'Défensif' : 'Offensif';
+    matchComments.push({ text:`📋 Changement tactique : passage en ${tactics.style}`, minute: Math.floor(currentMatch.time/60)+1, icon:'fa-clipboard' });
+    updateMatchUI(); document.getElementById('matchComments').scrollTop = document.getElementById('matchComments').scrollHeight;
+}
+
+// ========== POSTULATION ==========
+function showJobApplications() {
+    let available = CLUBS.filter(c => c.id !== coach.currentClub?.id);
+    let html = '';
+    available.forEach(c => { html += `<div class="card"><h3>${c.name}</h3><button class="btn-outline btn" onclick="applyToClub('${c.id}')">POSTULER</button></div>`; });
+    document.getElementById('availableJobs').innerHTML = html;
+    showScreen('jobApplicationsScreen');
+}
+function applyToClub(clubId) {
+    if (Math.random() < 0.5) { coach.currentClub = CLUBS.find(c => c.id === clubId); alert('Engagé !'); showScreen('managerScreen'); }
+    else alert('Refusé');
+}
+
+// ========== COUPE ==========
+function updateCupTree() {
+    let html = '';
+    for (let r of cup.rounds) {
+        html += `<div class="cup-round"><h4>${r}</h4>`;
+        cup.fixtures.filter(f => f.round === r).forEach(m => {
+            let h = CLUBS.find(c=>c.id===m.home).name;
+            let a = CLUBS.find(c=>c.id===m.away).name;
+            let res = m.played ? `${m.homeScore} - ${m.awayScore}` : 'à venir';
+            html += `<div>${h} vs ${a} : ${res}</div>`;
+        });
+        html += `</div>`;
+    }
+    document.getElementById('cupTree').innerHTML = html;
+}
+
+// ========== INIT ==========
+window.onload = function() { updateDateDisplay(); };
+</script>
+</body>
+</html>
